@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the 1024x1024 newspaper front page: THE WORLD, Thursday Dec 3 2026. v3 — rich generated illustrations."""
+"""Compose the 1024x1024 newspaper front page: THE WORLD, Thursday Dec 3 2026. v4 — 12 illustrated stories (3 leads + 3 features + 6 tiles)."""
 from PIL import Image, ImageDraw, ImageFont
 import math, os
 
@@ -67,27 +67,29 @@ FEATURES = [
     ("CLIMATE", "STRONGEST EL NIÑO ON RECORD TO RUN INTO 2027",
      "The WMO warns record Pacific warming will keep disrupting the world's weather well into next year.", ["Global"]),
 ]
+TILES = [
+    ("GAZA", "WINTER STORMS FLOOD 20,000+ TENTS", "Rain inundates displaced families' shelters in the Strip.", ["Gaza"]),
+    ("MAURITANIA", "100+ FEARED DEAD AS MIGRANT BOAT SINKS", "The boat went down off the West African coast.", ["Mauritania"]),
+    ("CHINA · N. KOREA", "KIM JONG UN WRAPS UP CHINA VISIT", "Beijing–Tianjin tour seals deeper economic ties.", ["China", "North Korea"]),
+    ("US · TECH", "NVIDIA CHIPS FACE SENATE HEARING", "Huang testifies on chips in an Iran-linked satellite AI.", ["United States"]),
+    ("SUDAN", "UAE WITHDRAWS FROM SUDAN PEACE GROUP", "The Emirates quit the bloc mediating the civil war.", ["Sudan", "UAE"]),
+    ("DENMARK–FRANCE", "DENMARK, FRANCE LINK NUCLEAR DETERRENCE", "Frederiksen meets Macron to sign a cooperation deal.", ["Denmark", "France"]),
+]
 BRIEFS = [
     ("IRAN SANCTIONS", "US CUTS BANK'S DOLLAR ACCESS OVER IRAN", "Treasury acts on United Bank Ltd's UAE branches.", ["Iran", "United States"]),
     ("IRAN", "IRAN VOWS TO BREAK US BLOCKADE", "Tehran defies Washington as the economy worsens.", ["Iran"]),
     ("ISRAEL", "EISENKOT NEARS PATH TO OUST NETANYAHU", "Lawmakers break ranks over a coalition with Arab parties.", ["Israel"]),
     ("BLACK SEA", "RUSSIA STRIKES TWO CARGO SHIPS OFF ODESA", "Moscow says the vessels carried weapons for Ukraine.", ["Russia", "Ukraine"]),
     ("UKRAINE", "ZELENSKYY PLEADS FOR MORE AIR DEFENCES", "The appeal follows another night of Russian attacks.", ["Ukraine"]),
-    ("DENMARK–FRANCE", "DENMARK, FRANCE LINK NUCLEAR DETERRENCE", "Frederiksen meets Macron to sign a cooperation deal.", ["Denmark", "France"]),
-    ("GAZA", "WINTER STORMS FLOOD 20,000+ TENTS", "Rain inundates displaced families' shelters in the Strip.", ["Gaza"]),
     ("GAZA", "GAZA FORCE COULD DEPLOY IN 60 DAYS", "Deployment of an international force could start soon.", ["Gaza"]),
     ("EUROPEAN UNION", "EU TIGHTENS VISAS FOR RUSSIAN CITIZENS", "Ministers agree stricter Schengen entry checks.", ["European Union"]),
     ("GERMANY", "BERLIN SUMMONS RUSSIAN AMBASSADOR", "Protest follows damage to Germany's embassy in Kyiv.", ["Germany"]),
     ("BRITAIN–FRANCE", "LONDON, PARIS DENY KALININGRAD CALL", "Both reject an alleged Macron–Burnham talk as fake.", ["Britain", "France"]),
-    ("US · TECH", "NVIDIA CHIPS FACE SENATE HEARING", "Huang testifies on chips in an Iran-linked satellite AI.", ["United States"]),
     ("UNITED STATES", "SENATE PASSES EPSTEIN FILES ACT II", "Unanimous vote sends the bill to Trump; House was 419–4.", ["United States"]),
     ("SAUDI ARABIA", "MISSILE DEBRIS WOUNDS FOUR IN RIYADH", "A Houthi missile was intercepted over the capital.", ["Saudi Arabia"]),
-    ("MAURITANIA", "100+ FEARED DEAD AS MIGRANT BOAT SINKS", "The boat went down off the West African coast.", ["Mauritania"]),
-    ("CHINA · N. KOREA", "KIM JONG UN WRAPS UP CHINA VISIT", "Beijing–Tianjin tour seals deeper economic ties.", ["China", "North Korea"]),
     ("CHINA · JAPAN", "CHINA FLIES AIR PATROLS, TENSIONS RISE", "Patrols add pressure to a worsening row with Japan.", ["China", "Japan"]),
     ("SPACE · CHINA", "PENTAGON CONFIRMS CHINA SPACE-WEAPONS TEST", "Washington says Beijing tested weapons in orbit.", ["China", "United States"]),
     ("PAPUA NEW GUINEA", "PNG REJECTS BOUGAINVILLE INDEPENDENCE", "Port Moresby turns down the region's statehood push.", ["Papua New Guinea"]),
-    ("SUDAN", "UAE WITHDRAWS FROM SUDAN PEACE GROUP", "The Emirates quit the bloc mediating the civil war.", ["Sudan", "UAE"]),
     ("AFRICA · UN", "UN WARNS OF FAMINE RISK IN 3 NATIONS", "Three African countries face famine without aid.", ["Africa"]),
     ("UNITED STATES", "US TO DEFINE 'ULTRA-PROCESSED FOOD'", "Washington proposes the first federal definition.", ["United States"]),
     ("RUSSIA", "RUSSIAN PETROL OUTPUT FALLS 24%", "Refinery output drops a quarter; shortages worsen.", ["Russia"]),
@@ -102,7 +104,7 @@ BRIEFS = [
 f_bt = font(SANS_B, 11)
 f_bhead = font(SANS_B, 13)
 f_bctx = font(SANS_R, 11)
-BY, BOTTOM = 566, 1004
+BY, BOTTOM = 650, 1004
 
 def brief_head_lines(tag, head):
     tagw = text_w(tag + " — ", f_bt)
@@ -134,11 +136,11 @@ for item in BRIEFS:
     cols[ci].append(item); heights[ci] += need
 placed_briefs = sum(len(c) for c in cols)
 regions = set()
-for s in LEADS + FEATURES:
+for s in LEADS + FEATURES + TILES:
     regions.update(s[3])
 for c in cols:
     for it in c: regions.update(it[3])
-TOTAL = len(LEADS) + len(FEATURES) + placed_briefs
+TOTAL = len(LEADS) + len(FEATURES) + len(TILES) + placed_briefs
 NREG = len(regions)
 
 # ---------------- masthead ----------------
@@ -170,6 +172,12 @@ PHOTOS = [  # (file, vertical focal point 0..1 for cover-crop)
     ("media-generation-feat-chip-0-3b4b703e-3c9c-457e-b57c-fa57cd06772e.webp", 0.50),
     ("media-generation-feat-nobel-0-af3aac63-dbde-4f5d-9b96-fe672ae990df.webp", 0.48),
     ("media-generation-feat-nino-0-7a78f186-dedd-40d2-bf6d-e3062d09741f.webp", 0.50),
+    ("media-generation-tile-gaza-0-9be648b4-b785-4029-96fa-dc6cc7da8a72.webp", 0.55),
+    ("media-generation-tile-mauritania-0-77d5a6dc-618b-4121-8336-61f41d95c050.webp", 0.55),
+    ("media-generation-tile-kim-0-8802af97-00d2-47fb-9c8d-8c58fbb4fe8d.webp", 0.30),
+    ("media-generation-tile-nvidia-0-3491d605-5e4f-4162-9b01-3350772bc450.webp", 0.62),
+    ("media-generation-tile-sudan-0-ffe65d8b-5b10-4680-812a-f2b7b264a276.webp", 0.50),
+    ("media-generation-tile-deterrence-0-06bb8743-6cfd-45a5-8838-5bd39f193984.webp", 0.45),
 ]
 
 def paste_photo(idx, x, y, w, h):
@@ -195,33 +203,48 @@ f_lead_c = font(SANS_R, 12)
 LY = 158
 for i, (tag, head, ctx, _) in enumerate(LEADS):
     x = col_x(i)
-    paste_photo(i, x, LY, COLW, 108)
-    d.rectangle([x, LY + 108, x + COLW, LY + 124], fill=INK)
-    d.text((x + 6, LY + 110), tag, font=f_tag, fill=(255, 255, 255))
-    y = draw_lines(fit_lines(head, f_lead_h, COLW, 2), x, LY + 128, f_lead_h, lh=1.10)
+    paste_photo(i, x, LY, COLW, 82)
+    d.rectangle([x, LY + 82, x + COLW, LY + 98], fill=INK)
+    d.text((x + 6, LY + 84), tag, font=f_tag, fill=(255, 255, 255))
+    y = draw_lines(fit_lines(head, f_lead_h, COLW, 2), x, LY + 102, f_lead_h, lh=1.10)
     draw_lines(fit_lines(ctx, f_lead_c, COLW, 3), x, y + 2, f_lead_c, fill=(40, 40, 40), lh=1.16)
-d.line([(MX, 372), (W - MX, 372)], fill=RULE, width=2)
+d.line([(MX, 346), (W - MX, 346)], fill=RULE, width=2)
 
 # ---------------- feature row ----------------
 f_feat_h = font(SANS_B, 16)
 f_feat_c = font(SANS_R, 12)
-FY = 378
+FY = 352
 for i, (tag, head, ctx, _) in enumerate(FEATURES):
     x = col_x(i)
-    paste_photo(i + 3, x, FY, COLW, 56)
-    d.rectangle([x, FY + 56, x + COLW, FY + 72], fill=BLUE)
-    d.text((x + 6, FY + 58), tag, font=f_tag, fill=(255, 255, 255))
-    y = draw_lines(fit_lines(head, f_feat_h, COLW, 2), x, FY + 76, f_feat_h, lh=1.12)
+    paste_photo(i + 3, x, FY, COLW, 40)
+    d.rectangle([x, FY + 40, x + COLW, FY + 56], fill=BLUE)
+    d.text((x + 6, FY + 42), tag, font=f_tag, fill=(255, 255, 255))
+    y = draw_lines(fit_lines(head, f_feat_h, COLW, 2), x, FY + 60, f_feat_h, lh=1.12)
     draw_lines(fit_lines(ctx, f_feat_c, COLW, 2), x, y + 2, f_feat_c, fill=(40, 40, 40), lh=1.16)
-d.line([(MX, 522), (W - MX, 522)], fill=RULE, width=3)
+d.line([(MX, 480), (W - MX, 480)], fill=RULE, width=2)
+
+# ---------------- tile row (6 more illustrated stories) ----------------
+f_tile_tag = font(SANS_B, 10)
+f_tile_h = font(SANS_B, 12)
+f_tile_c = font(SANS_R, 10)
+TILEW = (CW - 50) // 6
+TY = 488
+for i, (tag, head, ctx, _) in enumerate(TILES):
+    x = MX + i * (TILEW + 10)
+    paste_photo(i + 6, x, TY, TILEW, 54)
+    d.rectangle([x, TY + 54, x + TILEW, TY + 68], fill=BLUE)
+    d.text((x + 5, TY + 56), tag, font=f_tile_tag, fill=(255, 255, 255))
+    y = draw_lines(fit_lines(head, f_tile_h, TILEW, 2), x, TY + 71, f_tile_h, lh=1.12)
+    draw_lines(fit_lines(ctx, f_tile_c, TILEW, 2), x, y + 2, f_tile_c, fill=(40, 40, 40), lh=1.16)
+d.line([(MX, 612), (W - MX, 612)], fill=RULE, width=3)
 
 # ---------------- in brief ----------------
-d.rectangle([MX, 530, W - MX, 558], fill=INK)
+d.rectangle([MX, 618, W - MX, 646], fill=INK)
 f_bh = font(SANS_B, 17)
-d.text((MX + 8, 535), "THE DAY IN BRIEF", font=f_bh, fill=(255, 255, 255))
+d.text((MX + 8, 623), "THE DAY IN BRIEF", font=f_bh, fill=(255, 255, 255))
 r = "MORE OF THE DAY · AROUND THE WORLD"
 f_bh2 = font(SANS_B, 12)
-d.text((W - MX - 8 - text_w(r, f_bh2), 539), r, font=f_bh2, fill=(255, 214, 120))
+d.text((W - MX - 8 - text_w(r, f_bh2), 627), r, font=f_bh2, fill=(255, 214, 120))
 
 for ci, items in enumerate(cols):
     x = col_x(ci); y = BY
