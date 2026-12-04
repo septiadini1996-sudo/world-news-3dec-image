@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compose the 1024x1024 newspaper front page: THE WORLD, Thursday Dec 3 2026. v4 — 12 illustrated stories (3 leads + 3 features + 6 tiles)."""
+"""Compose the 1024x1024 newspaper front page: THE WORLD, Thursday Dec 3 2026. v5 — 12 illustrated stories (3 leads + 3 features + 6 tiles) + world map, bottom left."""
 from PIL import Image, ImageDraw, ImageFont
-import math, os
+import json, math, os
 
 W = H = 1024
 PAPER = (247, 243, 233)
@@ -104,7 +104,11 @@ BRIEFS = [
 f_bt = font(SANS_B, 11)
 f_bhead = font(SANS_B, 13)
 f_bctx = font(SANS_R, 11)
-BY, BOTTOM = 650, 1004
+BY, BOTTOM = 638, 1004
+# world map block, bottom of column 0: frame 324x166, caption below it
+MAP_X, MAP_Y, MAP_W, MAP_H = MX, 823, COLW, 166
+MAP_CAP_Y = 991
+COL_CAPS = [MAP_Y - 8, BOTTOM, BOTTOM]  # per-column bottom limit for briefs
 
 def brief_head_lines(tag, head):
     tagw = text_w(tag + " — ", f_bt)
@@ -125,15 +129,26 @@ def brief_head_lines(tag, head):
 def brief_height(tag, head, ctx):
     hl = len(brief_head_lines(tag, head))
     cl = len(fit_lines(ctx, f_bctx, COLW, 2))
-    return hl * 15 + cl * 13 + 7, hl, cl
+    return hl * 14 + cl * 12 + 4, hl, cl
 
 cols = [[], [], []]
 heights = [BY, BY, BY]
-for item in BRIEFS:
-    need, _, _ = brief_height(item[0], item[1], item[2])
-    ci = min(range(3), key=lambda i: heights[i])
-    if heights[ci] + need > BOTTOM: continue
-    cols[ci].append(item); heights[ci] += need
+# Place the first 21 briefs (the set v3 rendered; the 22nd, FRANCE, did not
+# fit in v3 either) with a backtracking packer so the map's column cap in
+# column 0 cannot strand a brief that another column could hold.
+TARGET_BRIEFS = BRIEFS[:21]
+_needs = [brief_height(it[0], it[1], it[2])[0] for it in TARGET_BRIEFS]
+def _pack(i):
+    if i == len(TARGET_BRIEFS):
+        return True
+    for ci in sorted(range(3), key=lambda j: heights[j]):
+        if heights[ci] + _needs[i] <= COL_CAPS[ci]:
+            cols[ci].append(TARGET_BRIEFS[i]); heights[ci] += _needs[i]
+            if _pack(i + 1):
+                return True
+            cols[ci].pop(); heights[ci] -= _needs[i]
+    return False
+_pack(0)
 placed_briefs = sum(len(c) for c in cols)
 regions = set()
 for s in LEADS + FEATURES + TILES:
@@ -203,48 +218,48 @@ f_lead_c = font(SANS_R, 12)
 LY = 158
 for i, (tag, head, ctx, _) in enumerate(LEADS):
     x = col_x(i)
-    paste_photo(i, x, LY, COLW, 82)
-    d.rectangle([x, LY + 82, x + COLW, LY + 98], fill=INK)
-    d.text((x + 6, LY + 84), tag, font=f_tag, fill=(255, 255, 255))
-    y = draw_lines(fit_lines(head, f_lead_h, COLW, 2), x, LY + 102, f_lead_h, lh=1.10)
+    paste_photo(i, x, LY, COLW, 76)
+    d.rectangle([x, LY + 76, x + COLW, LY + 92], fill=INK)
+    d.text((x + 6, LY + 78), tag, font=f_tag, fill=(255, 255, 255))
+    y = draw_lines(fit_lines(head, f_lead_h, COLW, 2), x, LY + 96, f_lead_h, lh=1.10)
     draw_lines(fit_lines(ctx, f_lead_c, COLW, 3), x, y + 2, f_lead_c, fill=(40, 40, 40), lh=1.16)
-d.line([(MX, 346), (W - MX, 346)], fill=RULE, width=2)
+d.line([(MX, 340), (W - MX, 340)], fill=RULE, width=2)
 
 # ---------------- feature row ----------------
 f_feat_h = font(SANS_B, 16)
 f_feat_c = font(SANS_R, 12)
-FY = 352
+FY = 346
 for i, (tag, head, ctx, _) in enumerate(FEATURES):
     x = col_x(i)
-    paste_photo(i + 3, x, FY, COLW, 40)
-    d.rectangle([x, FY + 40, x + COLW, FY + 56], fill=BLUE)
-    d.text((x + 6, FY + 42), tag, font=f_tag, fill=(255, 255, 255))
-    y = draw_lines(fit_lines(head, f_feat_h, COLW, 2), x, FY + 60, f_feat_h, lh=1.12)
+    paste_photo(i + 3, x, FY, COLW, 36)
+    d.rectangle([x, FY + 36, x + COLW, FY + 52], fill=BLUE)
+    d.text((x + 6, FY + 38), tag, font=f_tag, fill=(255, 255, 255))
+    y = draw_lines(fit_lines(head, f_feat_h, COLW, 2), x, FY + 56, f_feat_h, lh=1.12)
     draw_lines(fit_lines(ctx, f_feat_c, COLW, 2), x, y + 2, f_feat_c, fill=(40, 40, 40), lh=1.16)
-d.line([(MX, 480), (W - MX, 480)], fill=RULE, width=2)
+d.line([(MX, 470), (W - MX, 470)], fill=RULE, width=2)
 
 # ---------------- tile row (6 more illustrated stories) ----------------
 f_tile_tag = font(SANS_B, 10)
 f_tile_h = font(SANS_B, 12)
 f_tile_c = font(SANS_R, 10)
 TILEW = (CW - 50) // 6
-TY = 488
+TY = 478
 for i, (tag, head, ctx, _) in enumerate(TILES):
     x = MX + i * (TILEW + 10)
-    paste_photo(i + 6, x, TY, TILEW, 54)
-    d.rectangle([x, TY + 54, x + TILEW, TY + 68], fill=BLUE)
-    d.text((x + 5, TY + 56), tag, font=f_tile_tag, fill=(255, 255, 255))
-    y = draw_lines(fit_lines(head, f_tile_h, TILEW, 2), x, TY + 71, f_tile_h, lh=1.12)
+    paste_photo(i + 6, x, TY, TILEW, 50)
+    d.rectangle([x, TY + 50, x + TILEW, TY + 64], fill=BLUE)
+    d.text((x + 5, TY + 52), tag, font=f_tile_tag, fill=(255, 255, 255))
+    y = draw_lines(fit_lines(head, f_tile_h, TILEW, 2), x, TY + 67, f_tile_h, lh=1.12)
     draw_lines(fit_lines(ctx, f_tile_c, TILEW, 2), x, y + 2, f_tile_c, fill=(40, 40, 40), lh=1.16)
-d.line([(MX, 612), (W - MX, 612)], fill=RULE, width=3)
+d.line([(MX, 600), (W - MX, 600)], fill=RULE, width=3)
 
 # ---------------- in brief ----------------
-d.rectangle([MX, 618, W - MX, 646], fill=INK)
+d.rectangle([MX, 606, W - MX, 634], fill=INK)
 f_bh = font(SANS_B, 17)
-d.text((MX + 8, 623), "THE DAY IN BRIEF", font=f_bh, fill=(255, 255, 255))
+d.text((MX + 8, 611), "THE DAY IN BRIEF", font=f_bh, fill=(255, 255, 255))
 r = "MORE OF THE DAY · AROUND THE WORLD"
 f_bh2 = font(SANS_B, 12)
-d.text((W - MX - 8 - text_w(r, f_bh2), 627), r, font=f_bh2, fill=(255, 214, 120))
+d.text((W - MX - 8 - text_w(r, f_bh2), 615), r, font=f_bh2, fill=(255, 214, 120))
 
 for ci, items in enumerate(cols):
     x = col_x(ci); y = BY
@@ -253,16 +268,61 @@ for ci, items in enumerate(cols):
         lines = brief_head_lines(tag, head)
         d.text((x, y + 1), tag + " —", font=f_bt, fill=ACCENT)
         d.text((x + tagw, y), lines[0], font=f_bhead, fill=INK)
-        yy = y + 15
+        yy = y + 14
         if len(lines) > 1:
             d.text((x, yy), lines[1], font=f_bhead, fill=INK)
-            yy += 15
+            yy += 14
         yy = draw_lines(fit_lines(ctx, f_bctx, COLW, 2), x, yy, f_bctx, fill=(60, 60, 60), lh=1.16)
-        yy += 2
+        yy += 1
         d.line([(x, yy), (x + COLW, yy)], fill=(200, 196, 184), width=1)
-        y = yy + 5
+        y = yy + 3
 for gx in (col_x(1) - 5, col_x(2) - 5):
     d.line([(gx, BY), (gx, BOTTOM)], fill=(200, 196, 184), width=1)
+
+# ---------------- world map (bottom left, under column 0 briefs) ----------------
+OCEAN = (233, 229, 216)
+GRID = (203, 199, 186)
+DOT = (216, 110, 30)
+MAP_SCALE = MAP_W / 360.0
+MAP_LAT_TOP = 84.0
+MAP_OY = MAP_Y + (MAP_H - (MAP_LAT_TOP + 60) * MAP_SCALE) / 2
+def map_px(lon, lat):
+    return (MAP_X + (lon + 180) * MAP_SCALE, MAP_OY + (MAP_LAT_TOP - lat) * MAP_SCALE)
+d.rectangle([MAP_X, MAP_Y, MAP_X + MAP_W, MAP_Y + MAP_H], fill=OCEAN)
+for glon in range(-150, 180, 30):
+    gx, _ = map_px(glon, 0)
+    d.line([(gx, MAP_Y), (gx, MAP_Y + MAP_H)], fill=GRID, width=1)
+for glat in range(-60, 90, 30):
+    _, gy = map_px(0, glat)
+    d.line([(MAP_X, gy), (MAP_X + MAP_W, gy)], fill=GRID, width=1)
+with open(os.path.join(ASSET_DIR, "world-rings.json")) as fh:
+    WORLD_RINGS = json.load(fh)
+for ring in WORLD_RINGS:
+    pts = [map_px(lon, lat) for lon, lat in ring if -62 <= lat <= 86]
+    if len(pts) >= 3:
+        d.polygon(pts, fill=BLUE)
+MAP_MARKS = [  # (lon, lat) of the day's main story locations
+    (30.5, 50.4),    # Kyiv
+    (56.3, 26.6),    # Strait of Hormuz
+    (85.3, 27.7),    # Nepal
+    (34.3, 31.4),    # Gaza
+    (116.4, 39.9),   # Beijing
+    (32.5, 15.6),    # Khartoum
+    (-17.4, 18.1),   # Mauritania coast
+    (-77.0, 38.9),   # Washington
+    (10.75, 59.9),   # Oslo
+    (139.7, 35.7),   # Tokyo
+    (147.2, -9.5),   # Port Moresby
+    (-3.7, 40.4),    # Madrid
+    (-150.0, -2.0),  # El Niño, equatorial Pacific
+]
+for lon, lat in MAP_MARKS:
+    cx, cy = map_px(lon, lat)
+    d.ellipse([cx - 3, cy - 3, cx + 3, cy + 3], fill=DOT, outline=PAPER, width=1)
+d.rectangle([MAP_X, MAP_Y, MAP_X + MAP_W - 1, MAP_Y + MAP_H - 1], outline=INK, width=2)
+f_mapcap = font(SANS_B, 10)
+cap = f"WHERE THE DAY HAPPENED — {NREG} REGIONS"
+d.text((MAP_X + (MAP_W - text_w(cap, f_mapcap)) / 2, MAP_CAP_Y), cap, font=f_mapcap, fill=INK)
 
 f_foot = font(SANS_R, 10)
 d.text((MX, 1009), "Compiled from wire reports of Thursday, December 3, 2026 (UTC). One day, one page.", font=f_foot, fill=GREY)
