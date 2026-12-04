@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compose the 1024x1024 newspaper front page: THE WORLD, Thursday Dec 3 2026. v2 — tighter."""
+"""Compose the 1024x1024 newspaper front page: THE WORLD, Thursday Dec 3 2026. v3 — rich generated illustrations."""
 from PIL import Image, ImageDraw, ImageFont
 import math, os
 
@@ -161,135 +161,59 @@ r = f"{NREG} REGIONS"
 d.text((W - MX - 10 - text_w(r, f_side), 128), r, font=f_side, fill=(255, 214, 120))
 
 # ---------------- thumbnails ----------------
-def thumb_kyiv(x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(38, 46, 66))
-    d.ellipse([x + w - 66, y + 6, x + w - 44, y + 28], fill=(210, 205, 190))
-    for bx, bw, bh in [(6, 34, 40), (46, 26, 27), (78, 40, 48), (124, 30, 33), (200, 36, 42), (244, 28, 29), (278, 38, 46)]:
-        bh = min(bh, h - 4)
-        d.rectangle([x + bx, y + h - bh, x + bx + bw, y + h], fill=(14, 16, 24))
-        for wy in range(y + h - bh + 5, y + h - 5, 9):
-            d.rectangle([x + bx + 5, wy, x + bx + 9, wy + 3], fill=(240, 190, 80))
-    for ex, ey, s in [(70, 22, 14), (150, 13, 19), (232, 26, 11)]:
-        pts = []
-        for i in range(16):
-            ang = i * math.pi / 8; rad = s if i % 2 == 0 else s * 0.45
-            pts.append((x + ex + rad * math.cos(ang), y + ey + rad * math.sin(ang)))
-        d.polygon(pts, fill=(255, 140, 40))
-        d.ellipse([x + ex - 3, y + ey - 3, x + ex + 3, y + ey + 3], fill=(255, 230, 150))
-    for sx, sy in [(96, 38), (180, 34), (262, 42)]:
-        d.ellipse([x + sx, y + sy, x + sx + 30, y + sy + 10], fill=(105, 105, 110))
-    d.line([(x + 8, y + 11), (x + 56, y + 25)], fill=(255, 120, 90), width=2)
-    d.line([(x + w - 56, y + 8), (x + w - 104, y + 22)], fill=(255, 120, 90), width=2)
+# ---------------- rich generated illustrations (v3) ----------------
+ASSET_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets")
+PHOTOS = [  # (file, vertical focal point 0..1 for cover-crop)
+    ("media-generation-lead-kyiv-0-b58e7e64-d2c1-488e-8cb6-55da829a10b0.webp", 0.60),
+    ("media-generation-lead-hormuz-0-ea9c9826-3312-493c-bf20-f4510e7b1555.webp", 0.55),
+    ("media-generation-lead-nepal-0-1e74f581-9bf9-461c-a949-96f690f9bdd3.webp", 0.45),
+    ("media-generation-feat-chip-0-3b4b703e-3c9c-457e-b57c-fa57cd06772e.webp", 0.50),
+    ("media-generation-feat-nobel-0-af3aac63-dbde-4f5d-9b96-fe672ae990df.webp", 0.48),
+    ("media-generation-feat-nino-0-7a78f186-dedd-40d2-bf6d-e3062d09741f.webp", 0.50),
+]
 
-def thumb_hormuz(x, y, w, h):
-    d.rectangle([x, y, x + w, y + int(h * 0.55)], fill=(70, 110, 150))
-    d.rectangle([x, y + int(h * 0.55), x + w, y + h], fill=(28, 74, 110))
-    for i in range(6):
-        yy = y + int(h * 0.55) + 5 + i * 6
-        d.line([(x + 8 + (i % 3) * 22, yy), (x + 56 + (i % 3) * 22, yy)], fill=(140, 185, 215), width=2)
-    hx, hy = x + 56, y + int(h * 0.52)
-    d.polygon([(hx, hy), (hx + 186, hy), (hx + 168, hy + 18), (hx + 14, hy + 18)], fill=(22, 22, 26))
-    d.rectangle([hx + 128, hy - 14, hx + 154, hy], fill=(200, 200, 205))
-    d.rectangle([hx + 28, hy - 9, hx + 114, hy - 3], fill=(120, 40, 34))
-    for ex, ey, s in [(hx + 88, hy - 19, 22), (hx + 114, hy - 26, 15)]:
-        pts = []
-        for i in range(16):
-            ang = i * math.pi / 8; rad = s if i % 2 == 0 else s * 0.45
-            pts.append((ex + rad * math.cos(ang), ey + rad * math.sin(ang)))
-        d.polygon(pts, fill=(255, 130, 30))
-    for sx in range(4):
-        d.ellipse([hx + 70 + sx * 15, hy - 50 - sx * 3, hx + 100 + sx * 15, hy - 34 - sx * 3], fill=(40, 40, 44))
-    mx_, my_ = x + w - 48, y + h - 22
-    d.ellipse([mx_ - 11, my_ - 11, mx_ + 11, my_ + 11], fill=(30, 30, 34))
-    for i in range(8):
-        ang = i * math.pi / 4
-        d.line([(mx_, my_), (mx_ + 16 * math.cos(ang), my_ + 16 * math.sin(ang))], fill=(30, 30, 34), width=3)
+def paste_photo(idx, x, y, w, h):
+    name, focal = PHOTOS[idx]
+    src = Image.open(os.path.join(ASSET_DIR, name)).convert("RGB")
+    sw, sh = src.size
+    mx, my = int(sw * 0.025), int(sh * 0.025)  # trim the baked-in paper border
+    src = src.crop((mx, my, sw - mx, sh - my))
+    sw, sh = src.size
+    scale = max(w / sw, h / sh)
+    nw, nh = int(sw * scale + 0.5), int(sh * scale + 0.5)
+    src = src.resize((nw, nh), Image.LANCZOS)
+    left = (nw - w) // 2
+    top = max(0, min(nh - h, int((nh - h) * focal)))
+    img.paste(src.crop((left, top, left + w, top + h)), (x, y))
+    d.rectangle([x, y, x + w - 1, y + h - 1], outline=INK, width=2)
 
-def thumb_nepal(x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(150, 180, 205))
-    d.polygon([(x, y + h), (x + 70, y + 10), (x + 140, y + h)], fill=(90, 105, 125))
-    d.polygon([(x + 56, y + 28), (x + 70, y + 10), (x + 86, y + 28), (x + 76, y + 24), (x + 70, y + 31), (x + 63, y + 24)], fill=(245, 248, 250))
-    d.polygon([(x + w, y + h), (x + w - 90, y + 6), (x + w - 180, y + h)], fill=(105, 118, 138))
-    d.polygon([(x + w - 106, y + 21), (x + w - 90, y + 6), (x + w - 72, y + 21), (x + w - 82, y + 17), (x + w - 90, y + 23), (x + w - 98, y + 17)], fill=(245, 248, 250))
-    d.rectangle([x, y + int(h * 0.62), x + w, y + h], fill=(52, 104, 150))
-    for i in range(5):
-        yy = y + int(h * 0.62) + 4 + i * 6
-        d.line([(x + 10 + (i % 4) * 30, yy), (x + 62 + (i % 4) * 30, yy)], fill=(170, 205, 235), width=2)
-    for hx in (36, 150, 238):
-        base = y + int(h * 0.62)
-        d.rectangle([x + hx, base - 10, x + hx + 18, base + 2], fill=(96, 66, 44))
-        d.polygon([(x + hx - 3, base - 10), (x + hx + 9, base - 18), (x + hx + 21, base - 10)], fill=(60, 40, 30))
-
-def thumb_chip(x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(12, 20, 34))
-    cx, cy, s = x + w // 2, y + h // 2, h - 10
-    for i in range(-3, 4):
-        px = cx + i * (s // 6)
-        d.line([(px, y + 3), (px, cy - s // 2)], fill=(50, 130, 170), width=2)
-        d.line([(px, cy + s // 2), (px, y + h - 3)], fill=(50, 130, 170), width=2)
-        py = cy + i * (s // 6)
-        d.line([(x + 30, py), (cx - s // 2, py)], fill=(50, 130, 170), width=2)
-        d.line([(cx + s // 2, py), (x + w - 30, py)], fill=(50, 130, 170), width=2)
-    d.rectangle([cx - s // 2, cy - s // 2, cx + s // 2, cy + s // 2], outline=(90, 220, 255), width=3)
-    d.ellipse([cx - 11, cy - 11, cx + 11, cy + 11], fill=(120, 235, 255))
-    d.ellipse([cx - 5, cy - 5, cx + 5, cy + 5], fill=(235, 252, 255))
-
-def thumb_nobel(x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(26, 34, 64))
-    cx, cy = x + w // 2, y + h // 2 + 5
-    d.polygon([(cx - 13, y + 1), (cx + 2, y + 1), (cx - 3, cy - 14), (cx - 18, cy - 14)], fill=(200, 40, 40))
-    d.polygon([(cx + 13, y + 1), (cx - 2, y + 1), (cx + 3, cy - 14), (cx + 18, cy - 14)], fill=(235, 235, 240))
-    r = h // 2 - 8
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(226, 178, 60), outline=(150, 110, 20), width=2)
-    d.ellipse([cx - r + 5, cy - r + 5, cx + r - 5, cy + r - 5], outline=(150, 110, 20), width=1)
-    f_m = font(SERIF_B, 17)
-    t = "N"
-    d.text((cx - text_w(t, f_m) / 2, cy - 10), t, font=f_m, fill=(120, 84, 14))
-    for sx, sy in [(26, 10), (w - 38, 14), (44, h - 14), (w - 58, h - 12)]:
-        d.line([(x + sx - 4, y + sy), (x + sx + 4, y + sy)], fill=(255, 230, 140), width=2)
-        d.line([(x + sx, y + sy - 4), (x + sx, y + sy + 4)], fill=(255, 230, 140), width=2)
-
-def thumb_nino(x, y, w, h):
-    d.rectangle([x, y, x + w, y + h], fill=(10, 26, 52))
-    cx, cy, r = x + w // 2, y + h // 2, h // 2 - 3
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(30, 90, 160))
-    d.polygon([(cx - r + 8, cy - r + 8), (cx - r + 26, cy - r + 5), (cx - r + 30, cy - r + 16), (cx - r + 16, cy - r + 24), (cx - r + 6, cy - r + 17)], fill=(64, 150, 84))
-    d.polygon([(cx + r - 30, cy + 4), (cx + r - 13, cy), (cx + r - 9, cy + 12), (cx + r - 23, cy + 15)], fill=(64, 150, 84))
-    for i in range(22):
-        ang = i * 0.55; rad = 4 + i * 0.95
-        px, py = cx + 3 + rad * math.cos(ang), cy + rad * math.sin(ang) * 0.8
-        if (px - cx) ** 2 + (py - cy) ** 2 < (r - 2) ** 2:
-            d.ellipse([px - 2.6, py - 2.6, px + 2.6, py + 2.6], fill=(255, 90, 40) if i % 3 else (255, 170, 50))
-    d.ellipse([cx + 1, cy - 3, cx + 7, cy + 3], fill=(255, 60, 30))
-
-THUMBS = [thumb_kyiv, thumb_hormuz, thumb_nepal, thumb_chip, thumb_nobel, thumb_nino]
 
 # ---------------- lead row ----------------
 f_tag = font(SANS_B, 12)
 f_lead_h = font(SANS_B, 19)
 f_lead_c = font(SANS_R, 12)
-LY = 160
+LY = 158
 for i, (tag, head, ctx, _) in enumerate(LEADS):
     x = col_x(i)
-    THUMBS[i](x, LY, COLW, 96)
-    d.rectangle([x, LY + 96, x + COLW, LY + 112], fill=INK)
-    d.text((x + 6, LY + 98), tag, font=f_tag, fill=(255, 255, 255))
-    y = draw_lines(fit_lines(head, f_lead_h, COLW, 2), x, LY + 116, f_lead_h, lh=1.12)
+    paste_photo(i, x, LY, COLW, 108)
+    d.rectangle([x, LY + 108, x + COLW, LY + 124], fill=INK)
+    d.text((x + 6, LY + 110), tag, font=f_tag, fill=(255, 255, 255))
+    y = draw_lines(fit_lines(head, f_lead_h, COLW, 2), x, LY + 128, f_lead_h, lh=1.10)
     draw_lines(fit_lines(ctx, f_lead_c, COLW, 3), x, y + 2, f_lead_c, fill=(40, 40, 40), lh=1.16)
-d.line([(MX, 368), (W - MX, 368)], fill=RULE, width=2)
+d.line([(MX, 372), (W - MX, 372)], fill=RULE, width=2)
 
 # ---------------- feature row ----------------
 f_feat_h = font(SANS_B, 16)
 f_feat_c = font(SANS_R, 12)
-FY = 376
+FY = 378
 for i, (tag, head, ctx, _) in enumerate(FEATURES):
     x = col_x(i)
-    THUMBS[i + 3](x, FY, COLW, 56)
+    paste_photo(i + 3, x, FY, COLW, 56)
     d.rectangle([x, FY + 56, x + COLW, FY + 72], fill=BLUE)
     d.text((x + 6, FY + 58), tag, font=f_tag, fill=(255, 255, 255))
     y = draw_lines(fit_lines(head, f_feat_h, COLW, 2), x, FY + 76, f_feat_h, lh=1.12)
     draw_lines(fit_lines(ctx, f_feat_c, COLW, 2), x, y + 2, f_feat_c, fill=(40, 40, 40), lh=1.16)
-d.line([(MX, 524), (W - MX, 524)], fill=RULE, width=3)
+d.line([(MX, 522), (W - MX, 522)], fill=RULE, width=3)
 
 # ---------------- in brief ----------------
 d.rectangle([MX, 530, W - MX, 558], fill=INK)
@@ -320,6 +244,9 @@ for gx in (col_x(1) - 5, col_x(2) - 5):
 f_foot = font(SANS_R, 10)
 d.text((MX, 1009), "Compiled from wire reports of Thursday, December 3, 2026 (UTC). One day, one page.", font=f_foot, fill=GREY)
 
-img.save(os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png"), optimize=True)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "entry.png")
+img.save(OUT, optimize=True)
+if os.path.getsize(OUT) > 1_000_000:  # bounty cap is 1 MiB: fall back to a palette PNG
+    img.quantize(colors=256, method=Image.MEDIANCUT, dither=Image.FLOYDSTEINBERG).save(OUT, optimize=True)
 print("stories:", TOTAL, "| regions:", NREG, "| briefs placed:", placed_briefs, "of", len(BRIEFS))
-print("size:", os.path.getsize("/tmp/newsbuild/entry.png"), "bytes")
+print("size:", os.path.getsize(OUT), "bytes")
